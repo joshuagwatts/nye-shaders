@@ -34,7 +34,7 @@
   <section>
     <h2>THE COUNTDOWN</h2>
     <p class="note">10 &rarr; 1, gold ring drains each second, 2027 finale. 15-second loop.</p>
-    <canvas id="c1" width="1280" height="720"></canvas>
+    <canvas id="c1" width="960" height="540"></canvas>
     <a class="dl" href="countdown.glsl" download>Download countdown.glsl</a>
   </section>
 
@@ -42,14 +42,14 @@
 <section>
     <h2>ROSE MANDALA &mdash; ABSTRACT</h2>
     <p class="note">The nave formula through a 10-fold kaleidoscope. Rose-window tunnel.</p>
-    <canvas id="c4" width="1280" height="720"></canvas>
+    <canvas id="c4" width="960" height="540"></canvas>
     <a class="dl" href="cathedral-rose-mandala.glsl" download>Download cathedral-rose-mandala.glsl</a>
   </section>
 
   <section>
     <h2>FRACTAL CATHEDRAL &mdash; NAVE</h2>
     <p class="note">Raymarched nave &mdash; pointed vault, ribs recursing at 1x / &frac12;x / &frac14;x to the vanishing point. Black stone, gold trim.</p>
-    <canvas id="c2" width="1280" height="720"></canvas>
+    <canvas id="c2" width="960" height="540"></canvas>
     <a class="dl" href="cathedral-fractal.glsl" download>Download cathedral-fractal.glsl</a>
   </section>
 
@@ -57,14 +57,14 @@
 <section>
     <h2>INTRICATE NAVE</h2>
     <p class="note">Diagonal rib vaulting, hanging lanterns, tracery, ribs recursing to 1/8 scale.</p>
-    <canvas id="c5" width="1280" height="720"></canvas>
+    <canvas id="c5" width="960" height="540"></canvas>
     <a class="dl" href="cathedral-nave-intricate.glsl" download>Download cathedral-nave-intricate.glsl</a>
   </section>
 
 <section>
     <h2>WEST FRONT</h2>
     <p class="note">Twin towers, spires, rose window, three portals. The really-cathedral one.</p>
-    <canvas id="c6" width="1280" height="720"></canvas>
+    <canvas id="c6" width="960" height="540"></canvas>
     <a class="dl" href="cathedral-west-front.glsl" download>Download cathedral-west-front.glsl</a>
   </section>
 
@@ -107,12 +107,31 @@ async function run(canvasId, file) {
   const uT = gl.getUniformLocation(prog, 'iTime');
   const uR = gl.getUniformLocation(prog, 'iResolution');
   gl.uniform3f(uR, canvas.width, canvas.height, 1);
-  const t0 = performance.now();
-  (function frame() {
-    gl.uniform1f(uT, (performance.now() - t0) / 1000);
+  // Play only while on screen — five raymarchers at once is a slideshow.
+  let raf = null, t0 = null, elapsed = 0;
+  function frame(now) {
+    if (t0 === null) t0 = now;
+    gl.uniform1f(uT, elapsed + (now - t0) / 1000);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    requestAnimationFrame(frame);
-  })();
+    raf = requestAnimationFrame(frame);
+  }
+  function play() { if (raf === null) { t0 = null; raf = requestAnimationFrame(frame); } }
+  function pause() {
+    if (raf !== null) {
+      cancelAnimationFrame(raf); raf = null;
+      if (t0 !== null) elapsed += (performance.now() - t0) / 1000;
+      t0 = null;
+    }
+  }
+  // draw one still frame so off-screen sections aren't blank boxes
+  gl.uniform1f(uT, 2.0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  new IntersectionObserver(es => {
+    for (const e of es) e.isIntersecting ? play() : pause();
+  }, { threshold: 0.15 }).observe(canvas);
+  canvas.title = 'Click to play / pause';
+  canvas.style.cursor = 'pointer';
+  canvas.addEventListener('click', () => raf === null ? play() : pause());
 }
 run('c1', 'countdown.glsl');
 run('c2', 'cathedral-fractal.glsl');
