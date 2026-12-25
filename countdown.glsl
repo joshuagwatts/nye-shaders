@@ -14,8 +14,8 @@ float sdSeg(vec2 p, vec2 a, vec2 b) {
 float sdArc(vec2 p, vec2 c, vec2 r, float a0, float a1) {
     float d = 1e5;
     vec2 prev = c + r * vec2(cos(a0), sin(a0));
-    for (int i = 1; i <= 10; i++) {
-        float a = mix(a0, a1, float(i) / 10.0);
+    for (int i = 1; i <= 28; i++) {
+        float a = mix(a0, a1, float(i) / 28.0);
         vec2 cur = c + r * vec2(cos(a), sin(a));
         d = min(d, sdSeg(p, prev, cur));
         prev = cur;

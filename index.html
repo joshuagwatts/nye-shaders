@@ -33,63 +33,10 @@
 
   <section>
     <h2>THE COUNTDOWN</h2>
-    <p class="note">10 &rarr; 1, gold ring drains each second, 2027 finale. 15-second loop.</p>
+    <p class="note">10 &rarr; 1 in art-deco numerals, gold ring drains each second, 2027 finale. 15-second loop.</p>
     <canvas id="c1" width="960" height="540"></canvas>
     <a class="dl" href="countdown.glsl" download>Download countdown.glsl</a>
   </section>
-
-
-<section>
-    <h2>ROSE MANDALA &mdash; ABSTRACT</h2>
-    <p class="note">The nave formula through a 10-fold kaleidoscope. Rose-window tunnel.</p>
-    <canvas id="c4" width="960" height="540"></canvas>
-    <a class="dl" href="cathedral-rose-mandala.glsl" download>Download cathedral-rose-mandala.glsl</a>
-  </section>
-
-  <section>
-    <h2>FRACTAL CATHEDRAL &mdash; NAVE</h2>
-    <p class="note">Raymarched nave &mdash; pointed vault, ribs recursing at 1x / &frac12;x / &frac14;x to the vanishing point. Black stone, gold trim.</p>
-    <canvas id="c2" width="960" height="540"></canvas>
-    <a class="dl" href="cathedral-fractal.glsl" download>Download cathedral-fractal.glsl</a>
-  </section>
-
-
-<section>
-    <h2>INTRICATE NAVE</h2>
-    <p class="note">Diagonal rib vaulting, hanging lanterns, tracery, ribs recursing to 1/8 scale.</p>
-    <canvas id="c5" width="960" height="540"></canvas>
-    <a class="dl" href="cathedral-nave-intricate.glsl" download>Download cathedral-nave-intricate.glsl</a>
-  </section>
-
-<section>
-    <h2>WEST FRONT</h2>
-    <p class="note">Twin towers, spires, rose window, three portals. The really-cathedral one.</p>
-    <canvas id="c6" width="960" height="540"></canvas>
-    <a class="dl" href="cathedral-west-front.glsl" download>Download cathedral-west-front.glsl</a>
-  </section>
-
-
-  <section>
-    <h2>NAVE &mdash; SIDE AISLES</h2>
-    <p class="note">Double colonnade, inner arcade arches, aisle ceilings. Wider and deeper.</p>
-    <canvas id="c7" width="960" height="540"></canvas>
-    <a class="dl" href="cathedral-nave-aisles.glsl" download>Download cathedral-nave-aisles.glsl</a>
-  </section>
-
-  <section>
-    <h2>NAVE &mdash; CROSSING</h2>
-    <p class="note">Every fourth bay opens into a transept: rose windows, dome ring, lantern.</p>
-    <canvas id="c8" width="960" height="540"></canvas>
-    <a class="dl" href="cathedral-nave-crossing.glsl" download>Download cathedral-nave-crossing.glsl</a>
-  </section>
-
-  <section>
-    <h2>NAVE &mdash; STAINED GLASS</h2>
-    <p class="note">Deco glass in every window: sunburst fans, diamond lattice, amber bands.</p>
-    <canvas id="c9" width="960" height="540"></canvas>
-    <a class="dl" href="cathedral-nave-glass.glsl" download>Download cathedral-nave-glass.glsl</a>
-  </section>
-
 
   <section>
     <h2>NAVE &mdash; CRYPT</h2>
@@ -110,6 +57,27 @@
     <p class="note">Missing ribs and walls, snapped columns, rubble, light shafts.</p>
     <canvas id="c12" width="960" height="540"></canvas>
     <a class="dl" href="cathedral-nave-ruin.glsl" download>Download cathedral-nave-ruin.glsl</a>
+  </section>
+
+  <section>
+    <h2>NAVE &mdash; COFFERED VAULT</h2>
+    <p class="note">Beveled wall-to-vault coves, stepped cornices, capitals, boss stones, sunburst coffers overhead.</p>
+    <canvas id="c13" width="960" height="540"></canvas>
+    <a class="dl" href="cathedral-nave-coffer.glsl" download>Download cathedral-nave-coffer.glsl</a>
+  </section>
+
+  <section>
+    <h2>NAVE &mdash; CURVED</h2>
+    <p class="note">The plan bends away — you never see the end of the hall.</p>
+    <canvas id="c14" width="960" height="540"></canvas>
+    <a class="dl" href="cathedral-nave-curved.glsl" download>Download cathedral-nave-curved.glsl</a>
+  </section>
+
+  <section>
+    <h2>NAVE &mdash; MIRROR</h2>
+    <p class="note">Polished medallion floor. The cathedral, doubled.</p>
+    <canvas id="c15" width="960" height="540"></canvas>
+    <a class="dl" href="cathedral-nave-mirror.glsl" download>Download cathedral-nave-mirror.glsl</a>
   </section>
 
   <footer>DROP INTO RESOLUME VIA HOLOMULTILOADER &middot; OR PASTE INTO SHADERTOY</footer>
@@ -178,16 +146,12 @@ async function run(canvasId, file) {
   canvas.addEventListener('click', () => raf === null ? play() : pause());
 }
 run('c1', 'countdown.glsl');
-run('c2', 'cathedral-fractal.glsl');
-run('c4', 'cathedral-rose-mandala.glsl');
-run('c5', 'cathedral-nave-intricate.glsl');
-run('c6', 'cathedral-west-front.glsl');
-run('c7', 'cathedral-nave-aisles.glsl');
-run('c8', 'cathedral-nave-crossing.glsl');
-run('c9', 'cathedral-nave-glass.glsl');
 run('c10', 'cathedral-nave-crypt.glsl');
 run('c11', 'cathedral-nave-helix.glsl');
 run('c12', 'cathedral-nave-ruin.glsl');
+run('c13', 'cathedral-nave-coffer.glsl');
+run('c14', 'cathedral-nave-curved.glsl');
+run('c15', 'cathedral-nave-mirror.glsl');
 </script>
 </body>
 </html>
