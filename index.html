@@ -38,10 +38,18 @@
     <a class="dl" href="countdown.glsl" download>Download countdown.glsl</a>
   </section>
 
+
   <section>
-    <h2>BLACK CATHEDRALS</h2>
-    <p class="note">Gothic skyline, gold trim, lit arches and rose windows. Slow drift, loops forever.</p>
+    <h2>FRACTAL CATHEDRAL</h2>
+    <p class="note">Raymarched nave &mdash; pointed vault, ribs recursing at 1x / &frac12;x / &frac14;x to the vanishing point. Black stone, gold trim.</p>
     <canvas id="c2" width="1280" height="720"></canvas>
+    <a class="dl" href="cathedral-fractal.glsl" download>Download cathedral-fractal.glsl</a>
+  </section>
+
+  <section>
+    <h2>BLACK CATHEDRALS &mdash; SKYLINE</h2>
+    <p class="note">Gothic skyline, gold trim, lit arches and rose windows. Slow drift, loops forever.</p>
+    <canvas id="c3" width="1280" height="720"></canvas>
     <a class="dl" href="cathedral.glsl" download>Download cathedral.glsl</a>
   </section>
 
@@ -92,7 +100,8 @@ async function run(canvasId, file) {
   })();
 }
 run('c1', 'countdown.glsl');
-run('c2', 'cathedral.glsl');
+run('c2', 'cathedral-fractal.glsl');
+run('c3', 'cathedral.glsl');
 </script>
 </body>
 </html>
