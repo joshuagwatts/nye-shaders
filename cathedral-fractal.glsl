@@ -3,7 +3,9 @@
 // pointed-arch vault, columns, blind arcade, and ribs that recurse
 // at 1x / 1/2x / 1/4x scale down the whole hall — the fractal formula
 // is the architecture repeating itself. Black stone, gold trim.
-// Camera dollies forward forever. No textures.
+// Camera dollies forward forever. Art-deco gold inlay on floor
+// (sunburst medallions, chevron borders), vault (fan medallions,
+// stepped bands) and walls (chevron frieze, window fans, diamonds).
 
 float archCurve(vec2 p) {
     // pointed arch: two arcs, centers offset -/+0.9, springing y=1.6
@@ -60,6 +62,54 @@ vec3 calcNormal(vec3 p) {
                      k.xxx * map(p + k.xxx * e).x);
 }
 
+float deco(vec3 p, vec3 n) {
+    float qz = mod(p.z, 3.0) - 1.5;
+    float out_ = 0.0;
+    // FLOOR: sunburst medallion per bay + rings + chevron borders + diamonds
+    float r = length(vec2(p.x, qz * 1.35));
+    float ang = atan(qz * 1.35, p.x);
+    float rays = smoothstep(0.72, 0.95, 0.5 + 0.5 * sin(ang * 18.0))
+               * smoothstep(1.55, 1.30, r) * smoothstep(0.16, 0.30, r);
+    float rings = smoothstep(0.035, 0.0, abs(r - 1.52))
+                + smoothstep(0.028, 0.0, abs(r - 1.02))
+                + smoothstep(0.022, 0.0, abs(r - 0.42));
+    float chev = smoothstep(0.65, 0.95, 0.5 + 0.5 * sin((p.z * 2.0 + abs(p.x) * 2.6) * 6.28318));
+    float strip = smoothstep(0.14, 0.05, abs(abs(p.x) - 1.80)) * chev;
+    float dia = smoothstep(0.055, 0.02,
+        abs(abs(fract(p.x * 1.4 + p.z * 1.4) - 0.5)
+          + abs(fract(p.x * 1.4 - p.z * 1.4) - 0.5) - 0.34));
+    out_ += (rays * 0.85 + rings + strip + dia * 0.35) * step(0.9, n.y);
+    // VAULT: fan medallion per bay + stepped springing bands + apex chevrons
+    float fr = length(vec2(p.x * 0.82, qz));
+    float fang = atan(qz, p.x * 0.82);
+    float fan = smoothstep(0.68, 0.95, 0.5 + 0.5 * sin(fang * 14.0))
+              * smoothstep(1.52, 1.22, fr) * smoothstep(0.14, 0.28, fr);
+    float fanRings = smoothstep(0.035, 0.0, abs(fr - 1.48))
+                   + smoothstep(0.028, 0.0, abs(fr - 0.82))
+                   + smoothstep(0.022, 0.0, abs(fr - 0.36));
+    float band = smoothstep(0.11, 0.04, abs(abs(p.x) - 1.98))
+               * smoothstep(0.55, 0.9, 0.5 + 0.5 * sin(p.z * 12.566));
+    float apex = smoothstep(0.07, 0.02, abs(p.x))
+               * smoothstep(0.6, 0.92, 0.5 + 0.5 * sin(p.z * 6.28318));
+    out_ += (fan * 0.8 + fanRings + band + apex * 0.8)
+          * step(1.2, p.y) * (1.0 - step(0.9, n.y));
+    // WALLS: chevron frieze + sunburst fan over window + diamond inlay
+    float c = abs(fract(p.z * 1.5 + abs(p.y - 2.02) * 2.4) - 0.5);
+    float frieze = smoothstep(0.09, 0.03, c) * smoothstep(0.24, 0.18, abs(p.y - 2.02))
+                 + smoothstep(0.025, 0.0, abs(p.y - 2.28))
+                 + smoothstep(0.025, 0.0, abs(p.y - 1.76));
+    float wr = length(vec2(qz, (p.y - 1.62) * 1.25));
+    float wang = atan(p.y - 1.62, qz);
+    float wfan = smoothstep(0.7, 0.95, 0.5 + 0.5 * sin(wang * 12.0))
+               * smoothstep(0.62, 0.48, wr) * smoothstep(0.08, 0.16, wr)
+               * step(1.55, p.y);
+    float wdia = smoothstep(0.05, 0.02,
+        abs(abs(fract(p.z) - 0.5) + abs(fract(p.y + 2.0) - 0.5) - 0.33));
+    out_ += (frieze + wfan * 0.9 + wdia * 0.4 * (1.0 - step(1.7, p.y)))
+          * step(0.85, abs(n.x));
+    return clamp(out_, 0.0, 1.4);
+}
+
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
     vec3 gold = vec3(1.00, 0.76, 0.28);
@@ -93,7 +143,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         vec3 trim = gold * fres * 0.85;
         vec3 ribGlow = gold * exp(-trap * 7.0) * step(1.0, p.y) * 0.4;
         float fog = exp(-dist * 0.055);
-        col = (stone + trim + ribGlow) * fog
+        col = (stone + trim + ribGlow + gold * deco(p, n) * 0.65) * fog
             + vec3(0.06, 0.042, 0.012) * (1.0 - fog);
     } else {
         // gold light through the windows + rose glow at the vanishing point
