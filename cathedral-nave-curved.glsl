@@ -120,6 +120,12 @@ float deco(vec3 p, vec3 n) {
     return clamp(out_, 0.0, 1.4);
 }
 
+float chevronCeil(vec3 p) {
+    float t = mod(p.z * 0.9 + abs(p.x) * 0.55, 1.5) - 0.75;
+    float band  = smoothstep(0.10, 0.03, abs(abs(t) - 0.55));
+    float band2 = smoothstep(0.06, 0.02, abs(abs(t) - 0.30));
+    return (band + band2 * 0.7) * step(1.4, p.y) * 0.95;
+}
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
     vec3 gold = vec3(1.00, 0.76, 0.28);
@@ -153,7 +159,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         vec3 trim = gold * fres * 0.85;
         vec3 ribGlow = gold * exp(-trap * 7.0) * step(1.0, p.y) * 0.4;
         float fog = exp(-dist * 0.055);
-        col = (stone + trim + ribGlow + gold * deco(bendSpace(p), n) * 0.65) * fog
+        col = (stone + trim + ribGlow + gold * (deco(bendSpace(p), n) * 0.30 + chevronCeil(bendSpace(p)))) * fog
             + vec3(0.06, 0.042, 0.012) * (1.0 - fog);
     } else {
         // gold light through the windows + rose glow at the vanishing point

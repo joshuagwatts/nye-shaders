@@ -111,6 +111,15 @@ float deco(vec3 p, vec3 n) {
     return clamp(out_, 0.0, 1.4);
 }
 
+float starCeil(vec3 p) {
+    float ang = atan(p.y - 1.6, abs(p.x) + 0.9);
+    vec2 puv = vec2(fract(ang * 5.0) - 0.5, fract(p.z / 0.9) - 0.5);
+    float rr = length(vec2(puv.x * 1.3, puv.y));
+    float aa = atan(puv.y, puv.x);
+    float star = smoothstep(0.75, 0.97, 0.5 + 0.5 * sin(aa * 8.0))
+               * smoothstep(0.34, 0.10, rr);
+    return (star * 0.9 + exp(-rr * 14.0)) * step(1.5, p.y);
+}
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
     vec3 gold = vec3(1.00, 0.76, 0.28);
@@ -153,12 +162,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             vec3 p2 = p + rrd * rd2;
             vec3 n2 = calcNormal(p2);
             float fres2 = pow(1.0 - abs(dot(n2, rrd)), 3.2);
-            refl = gold * (fres2 * 0.85 + deco(p2, n2) * 0.65
+            refl = gold * (fres2 * 0.85 + deco(p2, n2) * 0.30 + starCeil(p2)
                          + exp(-trap2 * 7.0) * step(1.0, p2.y) * 0.4)
                  * exp(-rd2 * 0.055);
         }
         vec3 n = calcNormal(p);
-        col = refl * 0.75 + gold * deco(p, n) * 0.35;
+        col = refl * 0.75 + gold * (deco(p, n) * 0.20 + starCeil(p) * 0.5);
     } else if (hit) {
         vec3 p = ro + rd * dist;
         vec3 n = calcNormal(p);
@@ -168,7 +177,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         vec3 trim = gold * fres * 0.85;
         vec3 ribGlow = gold * exp(-trap * 7.0) * step(1.0, p.y) * 0.4;
         float fog = exp(-dist * 0.055);
-        col = (stone + trim + ribGlow + gold * deco(p, n) * 0.65) * fog
+        col = (stone + trim + ribGlow + gold * (deco(p, n) * 0.30 + starCeil(p))) * fog
             + vec3(0.06, 0.042, 0.012) * (1.0 - fog);
     } else {
         // gold light through the windows + rose glow at the vanishing point
