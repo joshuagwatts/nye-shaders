@@ -46,7 +46,7 @@ vec2 map(vec3 p) {
     }
     float frames = 1e5;
     for (int i = 0; i < 3; i++) {
-        float s = [0.14, 0.30, 0.48][i];
+        float s = (i == 0) ? 0.14 : ((i == 1) ? 0.30 : 0.48);
         float f = max(abs(qz) - (0.55 + s), p.y - (1.5 + s * 1.4 - abs(qz) * 1.1));
         f = max(f, -1.2 - p.y);
         float frame = max(abs(f), abs(abs(p.x) - (2.2 - 0.05 * float(i))) - 0.05) - 0.045;
