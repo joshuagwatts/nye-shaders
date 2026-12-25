@@ -39,13 +39,34 @@
   </section>
 
 
+<section>
+    <h2>ROSE MANDALA &mdash; ABSTRACT</h2>
+    <p class="note">The nave formula through a 10-fold kaleidoscope. Rose-window tunnel.</p>
+    <canvas id="c4" width="1280" height="720"></canvas>
+    <a class="dl" href="cathedral-rose-mandala.glsl" download>Download cathedral-rose-mandala.glsl</a>
+  </section>
+
   <section>
-    <h2>FRACTAL CATHEDRAL</h2>
+    <h2>FRACTAL CATHEDRAL &mdash; NAVE</h2>
     <p class="note">Raymarched nave &mdash; pointed vault, ribs recursing at 1x / &frac12;x / &frac14;x to the vanishing point. Black stone, gold trim.</p>
     <canvas id="c2" width="1280" height="720"></canvas>
     <a class="dl" href="cathedral-fractal.glsl" download>Download cathedral-fractal.glsl</a>
   </section>
 
+
+<section>
+    <h2>INTRICATE NAVE</h2>
+    <p class="note">Diagonal rib vaulting, hanging lanterns, tracery, ribs recursing to 1/8 scale.</p>
+    <canvas id="c5" width="1280" height="720"></canvas>
+    <a class="dl" href="cathedral-nave-intricate.glsl" download>Download cathedral-nave-intricate.glsl</a>
+  </section>
+
+<section>
+    <h2>WEST FRONT</h2>
+    <p class="note">Twin towers, spires, rose window, three portals. The really-cathedral one.</p>
+    <canvas id="c6" width="1280" height="720"></canvas>
+    <a class="dl" href="cathedral-west-front.glsl" download>Download cathedral-west-front.glsl</a>
+  </section>
 
   <footer>DROP INTO RESOLUME VIA HOLOMULTILOADER &middot; OR PASTE INTO SHADERTOY</footer>
 
@@ -95,6 +116,9 @@ async function run(canvasId, file) {
 }
 run('c1', 'countdown.glsl');
 run('c2', 'cathedral-fractal.glsl');
+run('c4', 'cathedral-rose-mandala.glsl');
+run('c5', 'cathedral-nave-intricate.glsl');
+run('c6', 'cathedral-west-front.glsl');
 </script>
 </body>
 </html>
