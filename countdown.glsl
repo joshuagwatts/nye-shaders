@@ -4,54 +4,76 @@
 //   10-15s: 2027 finale with ray burst
 // Gold on black. No textures, no audio.
 
-float digitMask(int d) {
-    // 3x5 pixel font, 15 bits, row-major from top-left
-    if (d == 0) return 31599.0;
-    if (d == 1) return 11415.0;
-    if (d == 2) return 29671.0;
-    if (d == 3) return 29647.0;
-    if (d == 4) return 23497.0;
-    if (d == 5) return 31183.0;
-    if (d == 6) return 31215.0;
-    if (d == 7) return 29330.0;
-    if (d == 8) return 31727.0;
-    return 31695.0; // 9
+// Art-deco numerals: tall geometric strokes, thick/thin contrast
+// (anisotropic distance space), double-line echo. Digit space x 0..0.62, y 0..1.
+float sdSeg(vec2 p, vec2 a, vec2 b) {
+    vec2 pa = p - a, ba = b - a;
+    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(pa - ba * h);
 }
-
-float digitPixel(int d, vec2 p) {
-    // p in digit space: x 0..3, y 0..5 (y up). Rounded cells + glow falloff.
-    vec2 cell = floor(p);
-    if (cell.x < 0.0 || cell.x > 2.0 || cell.y < 0.0 || cell.y > 4.0) return 0.0;
-    int col = int(cell.x);
-    int row = 4 - int(cell.y);
-    float mask = digitMask(d);
-    float bit = mod(floor(mask / exp2(float(14 - (row * 3 + col)))), 2.0);
-    if (bit < 0.5) return 0.0;
-    vec2 f = fract(p) - 0.5;
-    float dist = max(abs(f.x), abs(f.y));
-    return smoothstep(0.5, 0.32, dist);
-}
-
-float drawNumber(int n, vec2 p, float scale) {
-    // p centered, y up. Handles 1, 2 and 4 digit numbers.
-    float v = 0.0;
-    vec2 q = p / scale;
-    if (n >= 1000) {
-        float w = 3.6;
-        int d0 = n / 1000; int d1 = (n / 100) - d0 * 10;
-        int d2 = (n / 10) - (n / 100) * 10; int d3 = n - (n / 10) * 10;
-        v += digitPixel(d0, vec2(q.x + w * 1.5 + 1.5, q.y + 2.5));
-        v += digitPixel(d1, vec2(q.x + w * 0.5 + 1.5, q.y + 2.5));
-        v += digitPixel(d2, vec2(q.x - w * 0.5 + 1.5, q.y + 2.5));
-        v += digitPixel(d3, vec2(q.x - w * 1.5 + 1.5, q.y + 2.5));
-    } else if (n >= 10) {
-        int d0 = n / 10; int d1 = n - d0 * 10;
-        v += digitPixel(d0, vec2(q.x + 3.3, q.y + 2.5));
-        v += digitPixel(d1, vec2(q.x - 0.3, q.y + 2.5));
-    } else {
-        v += digitPixel(n, vec2(q.x + 1.5, q.y + 2.5));
+float sdArc(vec2 p, vec2 c, vec2 r, float a0, float a1) {
+    float d = 1e5;
+    vec2 prev = c + r * vec2(cos(a0), sin(a0));
+    for (int i = 1; i <= 10; i++) {
+        float a = mix(a0, a1, float(i) / 10.0);
+        vec2 cur = c + r * vec2(cos(a), sin(a));
+        d = min(d, sdSeg(p, prev, cur));
+        prev = cur;
     }
-    return clamp(v, 0.0, 1.0);
+    return d;
+}
+float digitD(int d, vec2 p) {
+    vec2 q = p * vec2(0.52, 1.0);
+    // S = segment, A = arc, both in compressed space
+    if (d == 0) return min(sdArc(q, vec2(0.161, 0.5), vec2(0.161, 0.5), 0.0, 6.28318),
+                           sdSeg(q, vec2(0.161, 0.16), vec2(0.161, 0.84)));
+    if (d == 1) return min(min(sdSeg(q, vec2(0.031, 0.80), vec2(0.177, 1.0)),
+                               sdSeg(q, vec2(0.177, 1.0), vec2(0.177, 0.0))),
+                           sdSeg(q, vec2(0.042, 0.0), vec2(0.302, 0.0)));
+    if (d == 2) return min(min(sdArc(q, vec2(0.161, 0.76), vec2(0.161, 0.24), 0.0, 3.14159),
+                               sdSeg(q, vec2(0.322, 0.76), vec2(0.016, 0.03))),
+                           sdSeg(q, vec2(0.0, 0.0), vec2(0.322, 0.0)));
+    if (d == 3) return min(sdArc(q, vec2(0.140, 0.75), vec2(0.182, 0.25), -1.5708, 1.5708),
+                           sdArc(q, vec2(0.140, 0.26), vec2(0.182, 0.26), -1.5708, 1.5708));
+    if (d == 4) return min(min(sdSeg(q, vec2(0.239, 1.0), vec2(0.0, 0.36)),
+                               sdSeg(q, vec2(0.0, 0.36), vec2(0.322, 0.36))),
+                           sdSeg(q, vec2(0.239, 1.0), vec2(0.239, 0.0)));
+    if (d == 5) return min(min(sdSeg(q, vec2(0.312, 1.0), vec2(0.010, 1.0)),
+                               sdSeg(q, vec2(0.010, 1.0), vec2(0.010, 0.60))),
+                           sdArc(q, vec2(0.156, 0.30), vec2(0.166, 0.30), -1.5708, 2.6704));
+    if (d == 6) return min(sdArc(q, vec2(0.161, 0.30), vec2(0.161, 0.30), 0.0, 6.28318),
+                           min(sdSeg(q, vec2(0.312, 0.97), vec2(0.083, 0.70)),
+                               sdSeg(q, vec2(0.083, 0.70), vec2(0.010, 0.38))));
+    if (d == 7) return min(sdSeg(q, vec2(0.0, 1.0), vec2(0.322, 1.0)),
+                           sdSeg(q, vec2(0.322, 1.0), vec2(0.104, 0.0)));
+    if (d == 8) return min(sdArc(q, vec2(0.161, 0.74), vec2(0.135, 0.26), 0.0, 6.28318),
+                           sdArc(q, vec2(0.161, 0.27), vec2(0.161, 0.27), 0.0, 6.28318));
+    return min(sdArc(q, vec2(0.161, 0.70), vec2(0.161, 0.30), 0.0, 6.28318),
+               min(sdSeg(q, vec2(0.312, 0.62), vec2(0.229, 0.28)),
+                   sdSeg(q, vec2(0.229, 0.28), vec2(0.031, 0.03))));
+}
+float drawNumber(int n, vec2 p, float scale) {
+    // p centered, y up; scale = digit height in uv units
+    vec2 q = p / scale + vec2(0.0, 0.5);
+    float d = 1e5;
+    if (n >= 1000) {
+        q.x += 1.48;
+        d = min(d, digitD(n / 1000, q));
+        d = min(d, digitD((n / 100) - (n / 1000) * 10, q - vec2(0.78, 0.0)));
+        d = min(d, digitD((n / 10) - (n / 100) * 10, q - vec2(1.56, 0.0)));
+        d = min(d, digitD(n - (n / 10) * 10, q - vec2(2.34, 0.0)));
+    } else if (n >= 10) {
+        q.x += 0.70;
+        d = min(d, digitD(n / 10, q));
+        d = min(d, digitD(n - (n / 10) * 10, q - vec2(0.78, 0.0)));
+    } else {
+        q.x += 0.31;
+        d = digitD(n, q);
+    }
+    float aa = 0.012;
+    float fill = smoothstep(0.034 + aa, 0.034 - aa, d);
+    float echo = smoothstep(0.012, 0.002, abs(d - 0.072)) * 0.55;
+    return clamp(fill + echo, 0.0, 1.0);
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -87,7 +109,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float frac = fract(t);
         float pop = 1.0 + 0.10 * exp(-frac * 6.0);          // digit punches in
         float fade = smoothstep(1.0, 0.82, frac);             // soft exit
-        float d = drawNumber(n, uv, 0.085 * pop);
+        float d = drawNumber(n, uv, 0.44 * pop);
         col += gold * d * fade * 1.6;
         col += gold * pow(d, 3.0) * 0.8;                     // hot core
 
@@ -106,7 +128,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             col += gold * smoothstep(0.012, 0.0, abs(r - rr)) * exp(-ft * 0.8);
         }
         float rise = smoothstep(0.0, 0.6, ft);
-        float d = drawNumber(2027, uv - vec2(0.0, (1.0 - rise) * -0.05), 0.068);
+        float d = drawNumber(2027, uv - vec2(0.0, (1.0 - rise) * -0.05), 0.34);
         col += gold * d * rise * 1.7;
         col += gold * pow(d, 3.0) * 0.9;
         // sparkle flecks
