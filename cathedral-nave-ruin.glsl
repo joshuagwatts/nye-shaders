@@ -122,7 +122,8 @@ float deco(vec3 p, vec3 n) {
 
 
 vec3 roseGlass(vec2 uv, float t, vec3 gold) {
-    vec2 q = vec2(uv.x * 2.1, uv.y * 1.30);
+    vec2 c = uv - vec2(0.0, 0.06);
+    vec2 q = vec2(c.x * 2.1, c.y * 1.30) * 1.0;
     float r = length(q);
     float a = atan(q.y, q.x) + t * 0.05;
     float petals = 12.0;
@@ -130,9 +131,9 @@ vec3 roseGlass(vec2 uv, float t, vec3 gold) {
     float ring = floor(r * 7.0);
     float cell = sin(ring * 12.9898 + floor(a / (6.28318 / petals)) * 78.233 + t * 0.7);
     float hue = 0.5 + 0.5 * cell;
-    vec3 amber = vec3(1.00, 0.72, 0.25);
-    vec3 ruby  = vec3(0.75, 0.16, 0.22);
-    vec3 teal  = vec3(0.10, 0.45, 0.48);
+    vec3 amber = vec3(1.00, 0.68, 0.18);
+    vec3 ruby  = vec3(0.92, 0.42, 0.08);
+    vec3 teal  = vec3(1.00, 0.85, 0.45);
     vec3 col = mix(amber, ruby, hue);
     col = mix(col, teal, smoothstep(0.65, 0.95, hue));
     float lead = smoothstep(0.06, 0.02, abs(pa - 0.5) * r * petals * 0.28);
