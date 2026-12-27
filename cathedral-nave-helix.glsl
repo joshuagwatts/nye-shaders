@@ -124,24 +124,24 @@ float deco(vec3 p, vec3 n) {
 
 
 vec3 roseWall(vec3 p, float t, vec3 gold) {
-    vec2 q = vec2(p.x, (p.y - 1.1) * 0.72);
-    float r = length(q);
-    float a = atan(q.y, q.x) + t * 0.05;
-    float petals = 12.0;
-    float pa = mod(a, 6.28318 / petals) / (6.28318 / petals);
-    float ring = floor(r * 2.6);
-    float cell = sin(ring * 12.9898 + floor(a / (6.28318 / petals)) * 78.233 + t * 0.7);
+    float x = p.x, y = p.y;
+    float hw = y < 1.4 ? 1.7 : 1.7 * clamp(1.0 - pow((y - 1.4) / 2.2, 1.6), 0.0, 1.0);
+    float inside = smoothstep(0.06, -0.02, abs(x) - hw) * smoothstep(-1.15, -1.05, y);
+    float colI = floor((x + 1.7) / 0.425);
+    float rowI = floor((y + 1.1) / 0.55);
+    float cell = sin(colI * 12.9898 + rowI * 78.233 + t * 0.7);
     float hue = 0.5 + 0.5 * cell;
     vec3 col = mix(vec3(1.00, 0.68, 0.18), vec3(0.92, 0.42, 0.08), hue);
     col = mix(col, vec3(1.00, 0.85, 0.45), smoothstep(0.65, 0.95, hue));
-    float lead = smoothstep(0.05, 0.015, abs(pa - 0.5) * r * petals * 0.11);
-    lead += smoothstep(0.04, 0.012, abs(mod(r * 2.6, 1.0) - 0.5) / 2.6);
-    col *= 1.0 - clamp(lead, 0.0, 1.0) * 0.85;
-    col += gold * exp(-r * 5.0) * 0.9;
-    float rim = smoothstep(0.05, 0.0, abs(r - 2.35));
-    col = col * (1.0 - rim * 0.9) + gold * rim * 1.1;
-    col *= smoothstep(3.4, 2.5, r) * 0.9 + 0.1;
-    return col * 1.2;
+    float lead = smoothstep(0.035, 0.012, abs(mod(x + 1.7, 0.425) - 0.2125));
+    lead += smoothstep(0.035, 0.012, abs(mod(y + 1.1, 0.55) - 0.275));
+    lead += smoothstep(0.07, 0.03, abs(x));
+    lead += smoothstep(0.09, 0.03, abs(abs(x) - hw + 0.05));
+    lead += smoothstep(0.05, 0.02, abs(length(vec2(x, y - 2.55)) - 0.34));
+    lead += smoothstep(0.05, 0.02, abs(length(vec2(x + 0.75, y - 1.95)) - 0.34));
+    lead += smoothstep(0.05, 0.02, abs(length(vec2(x - 0.75, y - 1.95)) - 0.34));
+    col *= (0.55 + hue * 0.75) * (1.0 - clamp(lead, 0.0, 1.0) * 0.88);
+    return col * inside * 1.5 + gold * 0.06 * (1.0 - inside);
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
