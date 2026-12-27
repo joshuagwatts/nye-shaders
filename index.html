@@ -36,6 +36,8 @@
     <p class="note">10 &rarr; 1 in art-deco numerals, gold ring drains each second, 2027 finale. 15-second loop.</p>
     <canvas id="c1" width="960" height="540"></canvas>
     <a class="dl" href="countdown.glsl" download>Download countdown.glsl</a>
+    <button id="rec" style="display:block;margin:14px auto;padding:12px 26px;background:#1a1206;color:#ffc247;border:1px solid #ffc247;border-radius:6px;font-size:16px;cursor:pointer">● Record countdown video (15s)</button>
+    <p class="note" id="recnote">Records the full 15 seconds from the top and downloads it. Browser video is WebM; the ProRes master renders separately.</p>
   </section>
 
   <section>
@@ -105,7 +107,7 @@ async function run(canvasId, file) {
   const canvas = document.getElementById(canvasId);
   const gl = canvas.getContext('webgl2');
   if (!gl) { canvas.outerHTML = '<p>WebGL2 not available</p>'; return; }
-  const src = HEADER + await (await fetch(file + '?v=1798407361')).text() + FOOTER;
+  const src = HEADER + await (await fetch(file + '?v=1798407808')).text() + FOOTER;
   function sh(type, code) {
     const s = gl.createShader(type);
     gl.shaderSource(s, code); gl.compileShader(s);
@@ -151,6 +153,7 @@ async function run(canvasId, file) {
   canvas.title = 'Click to play / pause';
   canvas.style.cursor = 'pointer';
   canvas.addEventListener('click', () => raf === null ? play() : pause());
+  window['restart_' + canvasId] = () => { elapsed = 0; t0 = null; play(); };
 }
 run('c1', 'countdown.glsl');
 run('c10', 'cathedral-nave-crypt.glsl');
@@ -160,6 +163,29 @@ run('c13', 'cathedral-nave-coffer.glsl');
 run('c14', 'cathedral-nave-curved.glsl');
 run('c15', 'cathedral-nave-mirror.glsl');
 run('c16', 'cathedral-deco-mandala.glsl');
+document.getElementById('rec').addEventListener('click', () => {
+  const canvas = document.getElementById('c1');
+  const btn = document.getElementById('rec');
+  canvas.scrollIntoView({behavior:'smooth', block:'center'});
+  const stream = canvas.captureStream(30);
+  const rec = new MediaRecorder(stream, {mimeType:'video/webm;codecs=vp9', videoBitsPerSecond:16000000});
+  const chunks = [];
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(chunks, {type:'video/webm'}));
+    a.download = 'countdown-2027.webm'; a.click();
+    btn.textContent = '● Record countdown video (15s)'; btn.disabled = false;
+  };
+  btn.disabled = true;
+  let left = 15;
+  btn.textContent = 'Recording… ' + left + 's';
+  const iv = setInterval(() => { left--; btn.textContent = 'Recording… ' + left + 's';
+    if (left <= 0) clearInterval(iv); }, 1000);
+  if (window.restart_c1) window.restart_c1();
+  rec.start();
+  setTimeout(() => rec.stop(), 15000);
+});
 </script>
 </body>
 </html>
