@@ -8,13 +8,13 @@
 // (sunburst medallions, chevron borders), vault (fan medallions,
 // stepped bands) and walls (chevron frieze, window fans, diamonds).
 
+float gCamZ;
 float archCurve(vec2 p) {
     // pointed arch: two arcs, centers offset -/+0.9, springing y=1.6
     float cx = -sign(p.x) * 0.9;
     return abs(length(vec2(p.x - cx, p.y - 1.6)) - 3.1);
 }
 
-float gCamZ;
 vec2 map(vec3 p) {
     float dArch = archCurve(p.xy);
 
