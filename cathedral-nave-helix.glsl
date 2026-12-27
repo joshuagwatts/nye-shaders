@@ -118,6 +118,33 @@ float deco(vec3 p, vec3 n) {
     return clamp(out_, 0.0, 1.4);
 }
 
+
+vec3 roseGlass(vec2 uv, float t, vec3 gold) {
+    vec2 q = vec2(uv.x * 2.1, uv.y * 1.30);
+    float r = length(q);
+    float a = atan(q.y, q.x) + t * 0.05;
+    float petals = 12.0;
+    float pa = mod(a, 6.28318 / petals) / (6.28318 / petals);
+    float ring = floor(r * 7.0);
+    float cell = sin(ring * 12.9898 + floor(a / (6.28318 / petals)) * 78.233 + t * 0.7);
+    float hue = 0.5 + 0.5 * cell;
+    vec3 amber = vec3(1.00, 0.72, 0.25);
+    vec3 ruby  = vec3(0.75, 0.16, 0.22);
+    vec3 teal  = vec3(0.10, 0.45, 0.48);
+    vec3 col = mix(amber, ruby, hue);
+    col = mix(col, teal, smoothstep(0.65, 0.95, hue));
+    float lead = smoothstep(0.06, 0.02, abs(pa - 0.5) * r * petals * 0.28);
+    lead += smoothstep(0.05, 0.015, abs(mod(r * 7.0, 1.0) - 0.5) / 7.0 * 2.2);
+    col *= 1.0 - clamp(lead, 0.0, 1.0) * 0.85;
+    col += gold * exp(-r * 14.0) * 0.9;
+    float rim = smoothstep(0.012, 0.0, abs(r - 0.34));
+    col = col * (1.0 - rim * 0.9) + gold * rim * 1.1;
+    float inside = smoothstep(0.355, 0.335, r);
+    vec3 glow = gold * (0.35 + 0.75 * clamp(0.6 - uv.y, 0.0, 1.0))
+              + gold * exp(-length(uv - vec2(0.0, 0.12)) * 2.6) * 0.9;
+    return col * inside * 1.15 + glow * (1.0 - inside);
+}
+
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
     vec3 gold = vec3(1.00, 0.76, 0.28);
@@ -154,8 +181,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             + vec3(0.06, 0.042, 0.012) * (1.0 - fog);
     } else {
         // gold light through the windows + rose glow at the vanishing point
-        col = gold * (0.35 + 0.75 * clamp(0.6 - uv.y, 0.0, 1.0));
-        col += gold * exp(-length(uv - vec2(0.0, 0.12)) * 2.6) * 0.9;
+        col = roseGlass(uv, iTime, gold);
     }
 
     col *= 1.0 - 0.35 * smoothstep(0.5, 1.1, length(uv));
