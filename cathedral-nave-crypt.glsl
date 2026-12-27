@@ -56,6 +56,7 @@ vec2 mapRaw(vec3 p) {
     return vec2(d, trap);
 }
 
+float gCamZ;
 vec2 map(vec3 p) {
     vec2 m = mapRaw(vec3(p.x, p.y * 1.85, p.z));
     return vec2(m.x / 1.85, m.y);
@@ -120,7 +121,6 @@ float deco(vec3 p, vec3 n) {
 
 
 
-float gCamZ;
 vec3 roseWall(vec3 p, float t, vec3 gold) {
     vec2 q = vec2(p.x, (p.y - 1.1) * 0.72);
     float r = length(q);

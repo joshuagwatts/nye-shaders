@@ -14,6 +14,7 @@ float archCurve(vec2 p) {
     return abs(length(vec2(p.x - cx, p.y - 1.6)) - 3.1);
 }
 
+float gCamZ;
 vec2 map(vec3 p) {
     float dArch = archCurve(p.xy);
 
@@ -124,7 +125,6 @@ float starCeil(vec3 p) {
 
 
 
-float gCamZ;
 vec3 roseWall(vec3 p, float t, vec3 gold) {
     vec2 q = vec2(p.x, (p.y - 1.1) * 0.72);
     float r = length(q);

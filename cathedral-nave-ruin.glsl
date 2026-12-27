@@ -16,6 +16,7 @@ float archCurve(vec2 p) {
 }
 
 float hash1(float n) { return fract(sin(n) * 43758.5453); }
+float gCamZ;
 vec2 map(vec3 p) {
     float bay = floor(p.z / 3.0);
     float dArch = archCurve(p.xy);
@@ -124,7 +125,6 @@ float deco(vec3 p, vec3 n) {
 
 
 
-float gCamZ;
 vec3 roseWall(vec3 p, float t, vec3 gold) {
     vec2 q = vec2(p.x, (p.y - 1.1) * 0.72);
     float r = length(q);

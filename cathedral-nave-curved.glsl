@@ -60,6 +60,7 @@ vec2 mapRaw(vec3 p) {
     return vec2(d, trap);
 }
 
+float gCamZ;
 vec2 map(vec3 p) {
     vec2 m = mapRaw(bendSpace(p));
     return vec2(m.x * 0.94, m.y);
@@ -130,7 +131,6 @@ float chevronCeil(vec3 p) {
 
 
 
-float gCamZ;
 vec3 roseWall(vec3 p, float t, vec3 gold) {
     vec2 q = vec2(p.x, (p.y - 1.1) * 0.72);
     float r = length(q);

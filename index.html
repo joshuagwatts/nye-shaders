@@ -107,7 +107,7 @@ async function run(canvasId, file) {
   const canvas = document.getElementById(canvasId);
   const gl = canvas.getContext('webgl2');
   if (!gl) { canvas.outerHTML = '<p>WebGL2 not available</p>'; return; }
-  const src = HEADER + await (await fetch(file + '?v=1798408042')).text() + FOOTER;
+  const src = HEADER + await (await fetch(file + '?v=1798408172')).text() + FOOTER;
   function sh(type, code) {
     const s = gl.createShader(type);
     gl.shaderSource(s, code); gl.compileShader(s);

@@ -20,6 +20,7 @@ float smin(float a, float b, float k) {
     float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
     return mix(b, a, h) - k * h * (1.0 - h);
 }
+float gCamZ;
 vec2 map(vec3 p) {
     float dArch = archCurve(p.xy);
 
@@ -147,7 +148,6 @@ float bossGlow(vec3 p) {
 
 
 
-float gCamZ;
 vec3 roseWall(vec3 p, float t, vec3 gold) {
     vec2 q = vec2(p.x, (p.y - 1.1) * 0.72);
     float r = length(q);
