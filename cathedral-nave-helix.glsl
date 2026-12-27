@@ -57,6 +57,7 @@ vec2 mapRaw(vec3 p) {
     float d = min(min(min(dVault, dWall), min(dCol, dFloor)),
                   min(min(dRib, dRib2), min(dRib3, arcade)));
     float trap = min(min(abs(cz), abs(cz2) * 1.4), abs(cz3) * 2.0);
+    d = min(d, (gCamZ + 30.0) - p.z);
     return vec2(d, trap);
 }
 
@@ -119,31 +120,28 @@ float deco(vec3 p, vec3 n) {
 }
 
 
-vec3 roseGlass(vec2 uv, float t, vec3 gold) {
-    vec2 c = uv - vec2(0.0, 0.0);
-    vec2 q = vec2(c.x * 2.1, c.y * 1.30) * 0.95;
+
+
+float gCamZ;
+vec3 roseWall(vec3 p, float t, vec3 gold) {
+    vec2 q = vec2(p.x, (p.y - 1.1) * 0.72);
     float r = length(q);
     float a = atan(q.y, q.x) + t * 0.05;
     float petals = 12.0;
     float pa = mod(a, 6.28318 / petals) / (6.28318 / petals);
-    float ring = floor(r * 7.0);
+    float ring = floor(r * 2.6);
     float cell = sin(ring * 12.9898 + floor(a / (6.28318 / petals)) * 78.233 + t * 0.7);
     float hue = 0.5 + 0.5 * cell;
-    vec3 amber = vec3(1.00, 0.68, 0.18);
-    vec3 ruby  = vec3(0.92, 0.42, 0.08);
-    vec3 teal  = vec3(1.00, 0.85, 0.45);
-    vec3 col = mix(amber, ruby, hue);
-    col = mix(col, teal, smoothstep(0.65, 0.95, hue));
-    float lead = smoothstep(0.06, 0.02, abs(pa - 0.5) * r * petals * 0.28);
-    lead += smoothstep(0.05, 0.015, abs(mod(r * 7.0, 1.0) - 0.5) / 7.0 * 2.2);
+    vec3 col = mix(vec3(1.00, 0.68, 0.18), vec3(0.92, 0.42, 0.08), hue);
+    col = mix(col, vec3(1.00, 0.85, 0.45), smoothstep(0.65, 0.95, hue));
+    float lead = smoothstep(0.05, 0.015, abs(pa - 0.5) * r * petals * 0.11);
+    lead += smoothstep(0.04, 0.012, abs(mod(r * 2.6, 1.0) - 0.5) / 2.6);
     col *= 1.0 - clamp(lead, 0.0, 1.0) * 0.85;
-    col += gold * exp(-r * 14.0) * 0.9;
-    float rim = smoothstep(0.012, 0.0, abs(r - 0.34));
+    col += gold * exp(-r * 5.0) * 0.9;
+    float rim = smoothstep(0.05, 0.0, abs(r - 2.35));
     col = col * (1.0 - rim * 0.9) + gold * rim * 1.1;
-    float inside = smoothstep(0.355, 0.335, r);
-    vec3 glow = gold * (0.35 + 0.75 * clamp(0.6 - uv.y, 0.0, 1.0))
-              + gold * exp(-length(uv - vec2(0.0, 0.12)) * 2.6) * 0.9;
-    return col * inside * 1.15 + glow * (1.0 - inside);
+    col *= smoothstep(3.4, 2.5, r) * 0.9 + 0.1;
+    return col * 1.2;
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -153,6 +151,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // camera: slow dolly down the nave, gentle sway, looking up the vault
     vec3 ro = vec3(0.0, 0.8, iTime * 0.55);
     vec3 ta = ro + vec3(0.0, 0.0, 6.0);
+    gCamZ = ro.z;
     vec3 fwd = normalize(ta - ro);
     vec3 right = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
     vec3 up = cross(right, fwd);
@@ -169,7 +168,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
 
     vec3 col;
-    if (hit) {
+    if (hit && ro.z + rd.z * dist > gCamZ + 29.0) {
+        col = roseWall(ro + rd * dist, iTime, gold);
+    } else if (hit) {
         vec3 p = ro + rd * dist;
         vec3 n = calcNormal(p);
         float fres = pow(1.0 - abs(dot(n, rd)), 3.2);
@@ -182,7 +183,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             + vec3(0.06, 0.042, 0.012) * (1.0 - fog);
     } else {
         // gold light through the windows + rose glow at the vanishing point
-        col = roseGlass(uv, iTime, gold);
+        col = gold * (0.35 + 0.75 * clamp(0.6 - uv.y, 0.0, 1.0));
     }
 
     col *= 1.0 - 0.35 * smoothstep(0.5, 1.1, length(uv));
