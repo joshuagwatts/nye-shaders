@@ -176,10 +176,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         vec3 stone = vec3(0.018, 0.015, 0.012) * (0.4 + light * 1.6);
         vec3 trim = gold * fres * 0.85;
         vec3 ribGlow = gold * exp(-trap * 7.0) * step(1.0, p.y) * 0.4;
-        float fog = exp(-dist * 0.11);
+        float fog = exp(-dist * 0.075);
         col = (stone + trim + ribGlow + gold * (deco(vec3(p.x, p.y * 1.85, p.z), n) * 0.45
              + exp(-length(vec2(abs(p.x) - 1.72, mod(p.z, 1.5) - 0.75)) * 3.2)
-               * exp(-abs(p.y + 0.95) * 2.2) * 1.2)) * fog
+               * exp(-abs(p.y + 0.95) * 2.2) * 1.6
+             + exp(-length(vec2(abs(p.x) - 1.30, mod(p.z + 0.75, 1.5) - 0.75)) * 4.0)
+               * exp(-abs(p.y + 1.45) * 3.0) * 1.1) * fog
             + vec3(0.06, 0.042, 0.012) * (1.0 - fog);
     } else {
         // gold light through the windows + rose glow at the vanishing point

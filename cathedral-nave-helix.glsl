@@ -16,7 +16,7 @@ float archCurve(vec2 p) {
 }
 
 vec3 twistSpace(vec3 p) {
-    float a = p.z * 0.16;
+    float a = p.z * 0.22;
     vec2 d = p.xy - vec2(0.0, 0.8);
     float ca = cos(a), sa = sin(a);
     return vec3(d.x * ca - d.y * sa, 0.8 + d.x * sa + d.y * ca, p.z);
@@ -177,7 +177,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float light = clamp(dot(n, normalize(vec3(0.0, 0.6, 0.8))), 0.0, 1.0);
         vec3 stone = vec3(0.018, 0.015, 0.012) * (0.4 + light * 1.6);
         vec3 trim = gold * fres * 0.85;
-        vec3 ribGlow = gold * exp(-trap * 7.0) * step(1.0, p.y) * 0.4;
+        vec3 ribGlow = gold * exp(-trap * 5.0) * 1.6 * step(1.0, p.y) * 0.4;
         float fog = exp(-dist * 0.055);
         col = (stone + trim + ribGlow + gold * deco(twistSpace(p), n) * 0.65) * fog
             + vec3(0.06, 0.042, 0.012) * (1.0 - fog);
