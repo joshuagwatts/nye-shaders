@@ -3,8 +3,9 @@
 // (Eben Sorkin, SIL OFL) — real glyph outlines baked in as SDF segments.
 // Warm marquee gold, soft halo, film grain: nostalgic, not digitized.
 // Shadertoy / HoloMultiLoader image pass. 15s loop:
-//   0-10s : 10 -> 1, gold ring drains each second
-//   10-15s: 2027 finale with ray burst
+//   0-10s   : 10 -> 1, gold ring drains each second
+//   10-12.4s: 2027 pops in, fireworks going off
+//   12.4-15s: Happy New Year, embers still falling
 
 vec2 segS(vec2 p, vec2 a, vec2 b, vec2 s) {
     vec2 pa = p - a, ba = b - a;
@@ -537,8 +538,8 @@ float advOf(int d) {
     if (d == 8) return 0.665;
     return 0.666;
 }
-// returns vec2(fill, halo); p centered, scale = cap height in uv units
-vec2 drawNumber(int n, vec2 p, float scale) {
+// returns vec3(fill, halo, signedDist); p centered, scale = cap height
+vec3 drawNumber(int n, vec2 p, float scale) {
     int digits[4];
     int count = 1;
     if (n >= 1000) { count = 4; digits[0] = n / 1000; digits[1] = (n / 100) - digits[0] * 10;
@@ -555,10 +556,12 @@ vec2 drawNumber(int n, vec2 p, float scale) {
         d = min(d, digitSD(digits[i], q - vec2(xoff, 0.0)));
         xoff += advOf(digits[i]);
     }
-    float aa = 0.010;
+    // pixel-accurate AA from the SDF derivative — no jaggies at any size
+    float aa = max(fwidth(d), 0.0012) * 0.85;
     float fill = smoothstep(aa, -aa, d);
-    float halo = exp(-max(d, 0.0) * 14.0) * 0.55;
-    return vec2(fill, halo);
+    float halo = exp(-max(d, 0.0) * 9.0) * 0.40
+               + exp(-max(d, 0.0) * 30.0) * 0.55;
+    return vec3(fill, halo, d);
 }
 
 vec2 glyph_H(vec2 p) {
@@ -834,7 +837,7 @@ float sdOf(vec2 s) { return (abs(s.y) > 0.5) ? -s.x : s.x; }
 // Two lines so the full phrase fits inside the chevron frame:
 // "Happy" (advance total 3.47) over "New Year" (advance total 4.92).
 // Caller picks scale so 4.92 * scale / 0.72 <= frame width.
-vec2 drawHNY(vec2 p, float scale) {
+vec3 drawHNY(vec2 p, float scale) {
     float d = 1e5;
     // line 1: Happy
     vec2 q1 = (p - vec2(0.0, scale * 0.62)) / (scale / 0.72) + vec2(3.47 * 0.5, 0.36);
@@ -852,8 +855,47 @@ vec2 drawHNY(vec2 p, float scale) {
     d = min(d, sdOf(glyph_e(q2 - vec2(3.1276, 0.0))));
     d = min(d, sdOf(glyph_a(q2 - vec2(3.7624, 0.0))));
     d = min(d, sdOf(glyph_r(q2 - vec2(4.4509, 0.0))));
-    float aa = 0.010;
-    return vec2(smoothstep(aa, -aa, d), exp(-max(d, 0.0) * 14.0) * 0.55);
+    float aa = max(fwidth(d), 0.0012) * 0.85;
+    float fill = smoothstep(aa, -aa, d);
+    float halo = exp(-max(d, 0.0) * 9.0) * 0.40
+               + exp(-max(d, 0.0) * 30.0) * 0.55;
+    return vec3(fill, halo, d);
+}
+
+// Procedural fireworks: dotted radial shells with trails and droop.
+// ft = seconds since the finale started. Gold / ivory / champagne only.
+float fwHash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+vec3 fireworks(vec2 uv, float ft, float intensity) {
+    vec3 col = vec3(0.0);
+    for (int i = 0; i < 11; i++) {
+        float fi = float(i);
+        float h1 = fwHash(fi + 1.0);
+        float h2 = fwHash(fi + 17.0);
+        float h3 = fwHash(fi + 43.0);
+        float start = h3 * 2.9;
+        float age = ft - start;
+        if (age < 0.0 || age > 1.9) continue;
+        vec2 center = vec2(h1 * 1.36 - 0.68, h2 * 0.58 - 0.10);
+        vec2 p = uv - center;
+        p.y += 0.10 * age * age;               // gravity droop
+        float r = length(p);
+        float ang = atan(p.y, p.x);
+        float spokes = 26.0 + floor(h2 * 3.0) * 8.0;
+        float spokeDist = abs(fract(ang / 6.2831853 * spokes + h1) - 0.5)
+                        * (6.2831853 * max(r, 0.02) / spokes);
+        float shellR = (0.20 + h1 * 0.17) * (1.0 - exp(-age * 2.4));
+        // bright shell head, fading trail behind it
+        float radial = exp(-max(r - shellR, 0.0) * 70.0)
+                     * exp(-max(shellR - r, 0.0) * 13.0);
+        float dots = smoothstep(0.010, 0.002, spokeDist);
+        float fade = exp(-age * 1.55) * smoothstep(0.0, 0.07, age);
+        float twinkle = 0.72 + 0.28 * sin(age * 26.0 + fi * 7.0 + ang * 3.0);
+        vec3 tint = mix(vec3(1.00, 0.76, 0.34), vec3(1.00, 0.94, 0.82), h2);
+        if (i == 3 || i == 8) tint = vec3(1.00, 0.72, 0.55);  // champagne
+        col += tint * dots * radial * fade * twinkle * 1.5;
+        col += tint * exp(-r * 16.0) * exp(-age * 5.0) * 0.8; // burst flash
+    }
+    return col * intensity;
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -886,7 +928,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 a = abs(uv) - vec2(0.78, 0.42);
     col += gold * smoothstep(0.006, 0.0, abs(max(a.x, a.y))) * 0.55;
 
-    vec2 num;
+    vec3 num;   // fill, halo, signed distance
+    float shineT = t;
     if (t < 10.0) {
         int n = 10 - int(floor(t));
         float frac = fract(t);
@@ -894,42 +937,64 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float fade = smoothstep(0.0, 0.10, frac) * smoothstep(1.0, 0.86, frac);
         // widest countdown number is 10 (advance 1.1396)
         float numScale = min(0.46 * breathe, frameHalfW * 2.0 * 0.72 / 1.1396);
-        num = drawNumber(n, uv, numScale) * fade;
+        num = drawNumber(n, uv, numScale);
+        num.xy *= fade;
         float a01 = fract(0.25 - ang / 6.2831853);
         float arc = step(a01, 1.0 - frac);
         col += gold * arc * smoothstep(0.010, 0.004, abs(r - 0.40)) * 1.15;
     } else {
+        // Finale: 2027 first, fireworks going off, then Happy New Year.
         float ft = t - 10.0;
-        float burst = exp(-max(ft - 2.6, 0.0) * 1.4) * step(2.6, ft) + 0.25 * exp(-ft * 1.4);
+        shineT = ft;
+        float burst = exp(-ft * 1.1) + 0.35 * exp(-max(ft - 2.4, 0.0) * 1.6);
         float rays2 = pow(0.5 + 0.5 * sin(ang * 36.0 - ft * 2.0), 3.0);
-        col += gold * rays2 * burst * smoothstep(0.9, 0.1, r) * 0.8;
+        col += gold * rays2 * burst * smoothstep(0.9, 0.1, r) * 0.55;
         for (int i = 0; i < 3; i++) {
-            float rr = max(ft - 2.6, 0.0) * 0.35 - float(i) * 0.12;
-            col += gold * smoothstep(0.012, 0.0, abs(r - rr)) * exp(-ft * 0.8);
+            float rr = ft * 0.38 - float(i) * 0.12;
+            col += gold * smoothstep(0.012, 0.0, abs(r - rr)) * exp(-ft * 1.1);
         }
-        if (ft < 2.6) {
-            float fade = smoothstep(0.0, 0.5, ft) * smoothstep(2.6, 2.2, ft);
-            // widest line advance is 4.92 glyph units
-            float hnyScale = min(0.23, frameHalfW * 2.0 * 0.72 / 4.92);
-            num = drawHNY(uv, hnyScale) * fade;
-        } else {
-            float pt = ft - 2.6;
-            float pop = 1.0 + 0.55 * exp(-pt * 4.5) * cos(pt * 9.0);
+        // fireworks: full blast behind 2027, embers behind the greeting
+        col += fireworks(uv, ft, ft < 2.4 ? 1.0 : 0.38);
+        if (ft < 2.4) {
+            float pop = 1.0 + 0.55 * exp(-ft * 4.5) * cos(ft * 9.0);
             // 2027 advance total is 2.4747 glyph units; clamp the pop
             // so it never bursts past the frame
             float yrScale = min(0.40 * pop, frameHalfW * 2.0 * 0.72 / 2.4747);
             num = drawNumber(2027, uv, yrScale);
+            num.xy *= smoothstep(2.4, 2.12, ft);
+        } else {
+            float gt = ft - 2.4;
+            float fade = smoothstep(0.0, 0.45, gt) * smoothstep(2.6, 2.25, gt);
+            // widest line advance is 4.92 glyph units
+            float hnyScale = min(0.23, frameHalfW * 2.0 * 0.72 / 4.92);
+            // gentle settle-in: letters ease down into place
+            float settle = 1.0 + 0.05 * exp(-gt * 3.0);
+            num = drawHNY(uv, hnyScale * settle);
+            num.xy *= fade;
         }
         vec2 g = floor(uv * 40.0);
         float h = fract(sin(dot(g, vec2(127.1, 311.7))) * 43758.5453);
         float tw = step(0.97, h) * (0.5 + 0.5 * sin(iTime * 6.0 + h * 40.0));
-        float rise = smoothstep(0.0, 0.8, ft);
-        col += gold * tw * smoothstep(0.35, 0.0, length(fract(uv * 40.0) - 0.5)) * rise;
+        col += gold * tw * smoothstep(0.35, 0.0, length(fract(uv * 40.0) - 0.5))
+             * smoothstep(0.0, 0.8, ft) * 0.7;
     }
-    // numeral: warm vertical gradient, ivory top to deep gold foot
-    vec3 face = mix(gold, ivory, clamp(uv.y * 1.6 + 0.55, 0.0, 1.0));
-    col += gold * num.y * 0.8;
-    col = mix(col, face * 1.25, num.x);
+    // --- the sexy part: polished gold letterforms ---
+    // three-stop vertical gradient, deep gold foot to ivory crown
+    float gy = clamp(uv.y * 1.9 + 0.52, 0.0, 1.0);
+    vec3 face = mix(vec3(0.72, 0.44, 0.10), gold, smoothstep(0.0, 0.55, gy));
+    face = mix(face, ivory, smoothstep(0.55, 1.0, gy));
+    // bevel: darker toward the edge, bright core
+    float depth = clamp(-num.z / 0.09, 0.0, 1.0);
+    face *= 0.78 + 0.34 * depth;
+    // diagonal shine sweep gliding across the letters
+    float sweep = fract(shineT * 0.22);
+    float shineBand = exp(-pow((uv.x + uv.y * 0.45 + 0.95 - sweep * 2.1) * 3.4, 2.0));
+    face += ivory * shineBand * 0.55;
+    // soft layered halo, then the face, then a bright rim on the edge
+    col += gold * num.y * 0.75;
+    col = mix(col, face * 1.28, num.x);
+    float rim = smoothstep(0.030, 0.0, abs(num.z)) * num.x;
+    col += ivory * rim * (0.30 + 0.45 * gy);
 
     // film grain + vignette for the nostalgic print feel
     float grain = fract(sin(dot(fragCoord + fract(iTime) * 100.0,
