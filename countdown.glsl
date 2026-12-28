@@ -907,6 +907,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         vec2 g = floor(uv * 40.0);
         float h = fract(sin(dot(g, vec2(127.1, 311.7))) * 43758.5453);
         float tw = step(0.97, h) * (0.5 + 0.5 * sin(iTime * 6.0 + h * 40.0));
+        float rise = smoothstep(0.0, 0.8, ft);
         col += gold * tw * smoothstep(0.35, 0.0, length(fract(uv * 40.0) - 0.5)) * rise;
     }
     // numeral: warm vertical gradient, ivory top to deep gold foot

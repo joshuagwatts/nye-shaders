@@ -30,7 +30,7 @@
 </style>
 </head>
 <body>
-<p id="buildstamp" style="text-align:center;color:#8a6d2f;font-size:13px;margin:10px 0 0">build Dec 27 16:01 CST</p>
+<p id="buildstamp" style="text-align:center;color:#8a6d2f;font-size:13px;margin:10px 0 0">build Dec 28 10:18 CST</p>
   <h1>HOLOWATTS</h1>
   <div class="rule"></div>
   <p class="sub">New Year's Eve &middot; Art Deco Shaders</p>
@@ -115,8 +115,15 @@ async function run(canvasId, file) {
   function sh(type, code) {
     const s = gl.createShader(type);
     gl.shaderSource(s, code); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-      console.error(file, gl.getShaderInfoLog(s));
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(s);
+      console.error(file, log);
+      const err = document.createElement('p');
+      err.className = 'note';
+      err.style.color = '#ff5c5c';
+      err.textContent = file + ' failed to compile: ' + log;
+      canvas.after(err);
+    }
     return s;
   }
   const prog = gl.createProgram();
