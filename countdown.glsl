@@ -831,21 +831,27 @@ vec2 glyph_r(vec2 p) {
     return s;
 }
 float sdOf(vec2 s) { return (abs(s.y) > 0.5) ? -s.x : s.x; }
+// Two lines so the full phrase fits inside the chevron frame:
+// "Happy" (advance total 3.47) over "New Year" (advance total 4.92).
+// Caller picks scale so 4.92 * scale / 0.72 <= frame width.
 vec2 drawHNY(vec2 p, float scale) {
-    vec2 q = p / (scale / 0.72) + vec2(4.3113, 0.36);
     float d = 1e5;
-    d = min(d, sdOf(glyph_H(q - vec2(0.0000, 0.0))));
-    d = min(d, sdOf(glyph_a(q - vec2(0.7134, 0.0))));
-    d = min(d, sdOf(glyph_p(q - vec2(1.4019, 0.0))));
-    d = min(d, sdOf(glyph_p(q - vec2(2.1402, 0.0))));
-    d = min(d, sdOf(glyph_y(q - vec2(2.8785, 0.0))));
-    d = min(d, sdOf(glyph_N(q - vec2(3.7005, 0.0))));
-    d = min(d, sdOf(glyph_e(q - vec2(4.4500, 0.0))));
-    d = min(d, sdOf(glyph_w(q - vec2(5.0848, 0.0))));
-    d = min(d, sdOf(glyph_Y(q - vec2(6.1836, 0.0))));
-    d = min(d, sdOf(glyph_e(q - vec2(6.8281, 0.0))));
-    d = min(d, sdOf(glyph_a(q - vec2(7.4629, 0.0))));
-    d = min(d, sdOf(glyph_r(q - vec2(8.1514, 0.0))));
+    // line 1: Happy
+    vec2 q1 = (p - vec2(0.0, scale * 0.62)) / (scale / 0.72) + vec2(3.47 * 0.5, 0.36);
+    d = min(d, sdOf(glyph_H(q1 - vec2(0.0000, 0.0))));
+    d = min(d, sdOf(glyph_a(q1 - vec2(0.7134, 0.0))));
+    d = min(d, sdOf(glyph_p(q1 - vec2(1.4019, 0.0))));
+    d = min(d, sdOf(glyph_p(q1 - vec2(2.1402, 0.0))));
+    d = min(d, sdOf(glyph_y(q1 - vec2(2.8785, 0.0))));
+    // line 2: New Year (offsets relative to the N)
+    vec2 q2 = (p + vec2(0.0, scale * 0.62)) / (scale / 0.72) + vec2(4.92 * 0.5, 0.36);
+    d = min(d, sdOf(glyph_N(q2 - vec2(0.0000, 0.0))));
+    d = min(d, sdOf(glyph_e(q2 - vec2(0.7495, 0.0))));
+    d = min(d, sdOf(glyph_w(q2 - vec2(1.3843, 0.0))));
+    d = min(d, sdOf(glyph_Y(q2 - vec2(2.4831, 0.0))));
+    d = min(d, sdOf(glyph_e(q2 - vec2(3.1276, 0.0))));
+    d = min(d, sdOf(glyph_a(q2 - vec2(3.7624, 0.0))));
+    d = min(d, sdOf(glyph_r(q2 - vec2(4.4509, 0.0))));
     float aa = 0.010;
     return vec2(smoothstep(aa, -aa, d), exp(-max(d, 0.0) * 14.0) * 0.55);
 }
@@ -853,6 +859,9 @@ vec2 drawHNY(vec2 p, float scale) {
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
     float t = mod(iTime, 15.0);
+    // text must fit inside the chevron frame (x = +-0.78) and the
+    // actual canvas width, whichever is narrower
+    float frameHalfW = min(0.74, iResolution.x / iResolution.y * 0.5 - 0.06);
     vec3 gold  = vec3(1.00, 0.78, 0.38);
     vec3 ivory = vec3(1.00, 0.93, 0.78);
     vec3 goldD = vec3(0.50, 0.34, 0.10);
@@ -883,7 +892,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float frac = fract(t);
         float breathe = 1.0 + 0.035 * exp(-frac * 5.0);
         float fade = smoothstep(0.0, 0.10, frac) * smoothstep(1.0, 0.86, frac);
-        num = drawNumber(n, uv, 0.46 * breathe) * fade;
+        // widest countdown number is 10 (advance 1.1396)
+        float numScale = min(0.46 * breathe, frameHalfW * 2.0 * 0.72 / 1.1396);
+        num = drawNumber(n, uv, numScale) * fade;
         float a01 = fract(0.25 - ang / 6.2831853);
         float arc = step(a01, 1.0 - frac);
         col += gold * arc * smoothstep(0.010, 0.004, abs(r - 0.40)) * 1.15;
@@ -898,11 +909,16 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         }
         if (ft < 2.6) {
             float fade = smoothstep(0.0, 0.5, ft) * smoothstep(2.6, 2.2, ft);
-            num = drawHNY(uv, 0.30) * fade;
+            // widest line advance is 4.92 glyph units
+            float hnyScale = min(0.23, frameHalfW * 2.0 * 0.72 / 4.92);
+            num = drawHNY(uv, hnyScale) * fade;
         } else {
             float pt = ft - 2.6;
             float pop = 1.0 + 0.55 * exp(-pt * 4.5) * cos(pt * 9.0);
-            num = drawNumber(2027, uv, 0.40 * pop);
+            // 2027 advance total is 2.4747 glyph units; clamp the pop
+            // so it never bursts past the frame
+            float yrScale = min(0.40 * pop, frameHalfW * 2.0 * 0.72 / 2.4747);
+            num = drawNumber(2027, uv, yrScale);
         }
         vec2 g = floor(uv * 40.0);
         float h = fract(sin(dot(g, vec2(127.1, 311.7))) * 43758.5453);
