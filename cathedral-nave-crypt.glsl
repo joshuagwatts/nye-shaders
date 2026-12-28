@@ -181,7 +181,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
              + exp(-length(vec2(abs(p.x) - 1.72, mod(p.z, 1.5) - 0.75)) * 3.2)
                * exp(-abs(p.y + 0.95) * 2.2) * 1.6
              + exp(-length(vec2(abs(p.x) - 1.30, mod(p.z + 0.75, 1.5) - 0.75)) * 4.0)
-               * exp(-abs(p.y + 1.45) * 3.0) * 1.1) * fog
+               * exp(-abs(p.y + 1.45) * 3.0) * 1.1)) * fog
             + vec3(0.06, 0.042, 0.012) * (1.0 - fog);
     } else {
         // gold light through the windows + rose glow at the vanishing point
