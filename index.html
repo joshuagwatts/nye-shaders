@@ -30,7 +30,7 @@
 </style>
 </head>
 <body>
-<p id="buildstamp" style="text-align:center;color:#8a6d2f;font-size:13px;margin:10px 0 0">build Dec 28 10:48 CST</p>
+<p id="buildstamp" style="text-align:center;color:#8a6d2f;font-size:13px;margin:10px 0 0">build Dec 28 22:37 CST</p>
   <h1>HOLOWATTS</h1>
   <div class="rule"></div>
   <p class="sub">New Year's Eve &middot; Art Deco Shaders</p>
@@ -38,7 +38,7 @@
   <section>
     <h2>THE COUNTDOWN</h2>
     <p class="note">10 &rarr; 1 in art-deco numerals, gold ring drains each second, then 2027 with fireworks, then Happy New Year. 15-second loop.</p>
-    <canvas id="c1" width="1600" height="900"></canvas>
+    <canvas id="c1" width="1920" height="1080"></canvas>
     <a class="dl" href="countdown.glsl" download>Download countdown.glsl</a>
     <button id="rec" style="display:block;margin:14px auto;padding:12px 26px;background:#1a1206;color:#ffc247;border:1px solid #ffc247;border-radius:6px;font-size:16px;cursor:pointer">● Record countdown video (15s)</button>
     <p class="note" id="recnote">Records the full 15 seconds from the top and downloads it. Browser video is WebM; the ProRes master renders separately.</p>
@@ -107,6 +107,20 @@ const VS = `#version 300 es
 in vec2 p;
 void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
 
+// Exactly ONE shader animates at a time: whichever canvas is most
+// visible wins, everything else pauses. Clicking a canvas makes it
+// the one; clicking the playing one pauses all.
+const players = [];
+let forcedPlayer = null;
+function updateActivePlayer() {
+  let best = forcedPlayer;
+  if (!best) {
+    for (const p of players)
+      if (p.ratio >= 0.15 && (!best || p.ratio > best.ratio)) best = p;
+  }
+  for (const p of players) p === best ? p.play() : p.pause();
+}
+
 async function run(canvasId, file) {
   const canvas = document.getElementById(canvasId);
   const gl = canvas.getContext('webgl2');
@@ -139,7 +153,6 @@ async function run(canvasId, file) {
   const uT = gl.getUniformLocation(prog, 'iTime');
   const uR = gl.getUniformLocation(prog, 'iResolution');
   gl.uniform3f(uR, canvas.width, canvas.height, 1);
-  // Play only while on screen — five raymarchers at once is a slideshow.
   let raf = null, t0 = null, elapsed = 0;
   function frame(now) {
     if (t0 === null) t0 = now;
@@ -158,13 +171,23 @@ async function run(canvasId, file) {
   // draw one still frame so off-screen sections aren't blank boxes
   gl.uniform1f(uT, 2.0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const player = { canvas, play, pause, ratio: 0, isPlaying: () => raf !== null };
+  players.push(player);
   new IntersectionObserver(es => {
-    for (const e of es) e.isIntersecting ? play() : pause();
-  }, { threshold: 0.15 }).observe(canvas);
-  canvas.title = 'Click to play / pause';
+    for (const e of es) player.ratio = e.intersectionRatio;
+    if (forcedPlayer && forcedPlayer.ratio < 0.05) forcedPlayer = null;
+    updateActivePlayer();
+  }, { threshold: [0, 0.15, 0.35, 0.55, 0.75, 0.95] }).observe(canvas);
+  canvas.title = 'Click to play this one (only one renders at a time)';
   canvas.style.cursor = 'pointer';
-  canvas.addEventListener('click', () => raf === null ? play() : pause());
-  window['restart_' + canvasId] = () => { elapsed = 0; t0 = null; play(); };
+  canvas.addEventListener('click', () => {
+    if (player.isPlaying()) { forcedPlayer = null; pause(); }
+    else { forcedPlayer = player; updateActivePlayer(); }
+  });
+  window['restart_' + canvasId] = () => {
+    elapsed = 0; t0 = null; forcedPlayer = player; updateActivePlayer();
+  };
+  updateActivePlayer();
 }
 run('c1', 'countdown.glsl');
 run('c10', 'cathedral-nave-crypt.glsl');
@@ -178,7 +201,7 @@ document.getElementById('rec').addEventListener('click', () => {
   const canvas = document.getElementById('c1');
   const btn = document.getElementById('rec');
   canvas.scrollIntoView({behavior:'smooth', block:'center'});
-  const stream = canvas.captureStream(30);
+  const stream = canvas.captureStream(60);
   const rec = new MediaRecorder(stream, {mimeType:'video/webm;codecs=vp9', videoBitsPerSecond:16000000});
   const chunks = [];
   rec.ondataavailable = e => chunks.push(e.data);
